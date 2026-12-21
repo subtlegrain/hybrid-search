@@ -2,18 +2,34 @@
 
 Keyword search and vector search built by hand, then combined and measured on 100,000 real documents.
 
+**Measured on 171,332 research papers and 57,638 finance answers.** Combining both kinds of search was better on the papers and slightly worse on the finance questions. [The numbers, and why](docs/benchmarks.md).
+
+| nDCG@10, higher is better | Research papers | Finance answers |
+|---|---|---|
+| Keyword | 0.581 | 0.237 |
+| Vector | 0.472 | **0.369** |
+| Hybrid | **0.647** | 0.347 |
+
+## How it works
+
+```
+             -> keyword search (BM25, inverted index) -> best 100 -+
+question ----|                                                     |-> combine by place -> best 10
+             -> vector search (HNSW graph) ----------> best 100 -+
+```
+
 ## Where it stands
 
-A ticked step is built and tested. The rest is the plan, with the test each step has to pass.
+Every step of the first plan is built and tested.
 
 - [x] **BM25 keyword search.** Scores match the formula worked out by hand.
-- [ ] **Exact vector search.** Finds the true nearest neighbours, as the answer key for the next step.
-- [ ] **Fast vector index (HNSW).** Recall against the exact search is measured, with the speed gained.
-- [ ] **Combined ranking.** Reciprocal Rank Fusion, tested by hand.
-- [ ] **100,000 real documents.** A public set that comes with questions and correct answers.
-- [ ] **Benchmark.** Recall@10, p50 and p95 for keyword, vector and hybrid, on named hardware.
-- [ ] **Compare with a known library.** The same data through a standard BM25 library, with differences explained.
-- [ ] **Save to disk.** The index loads without being rebuilt.
+- [x] **Exact vector search.** Always right, and the answer key for the next step.
+- [x] **Fast vector index (HNSW).** Finds 99% of what the exact search finds, 6 times faster on 171,332 papers.
+- [x] **Combined ranking.** Reciprocal Rank Fusion, tested by hand.
+- [x] **More than 100,000 real documents.** With questions, and answers judged by people.
+- [x] **Benchmark.** Quality, p50 and p95 for keyword, vector and hybrid.
+- [x] **Compare with a known library.** The same results as `bm25s`, apart from one tie.
+- [x] **Save to disk.** 171,332 papers load in under a second.
 
 ## Try it
 
@@ -26,12 +42,15 @@ uv run python
 ```
 
 ```python
-from hybrid_search.bm25 import BM25Index
+from hybrid_search.index import HybridIndex
 
-index = BM25Index()
-index.add("a", "Kathmandu is the capital of Nepal")
-index.add("b", "Pokhara is a city by a lake")
-print(index.search("capital city"))
+# Real vectors come from an embedding model. These tiny ones only show the idea.
+index = HybridIndex(vector_size=2)
+index.add("a", "error code E1234 in the printer", [1, 0])
+index.add("b", "the machine will not put ink on paper", [0.9, 0.1])
+index.add("c", "a recipe for soup", [0, 1])
+
+print(index.search("E1234", [1, 0], k=2))
 ```
 
 ## Read the code
@@ -40,8 +59,17 @@ Each code file has a page that explains what it does, in what order to read it, 
 
 | File | Explained in |
 |---|---|
-| `src/hybrid_search/bm25.py` | [docs/bm25.md](docs/bm25.md) |
+| `bm25.py`, keyword search | [docs/bm25.md](docs/bm25.md) |
+| `exact.py`, vector search that checks everything | [docs/exact.md](docs/exact.md) |
+| `hnsw.py`, fast vector search | [docs/hnsw.md](docs/hnsw.md) |
+| `fusion.py`, combines two rankings | [docs/fusion.md](docs/fusion.md) |
+| `index.py`, the whole engine | [docs/index.md](docs/index.md) |
+| `top.py`, picks the best few scores | [docs/top.md](docs/top.md) |
+| `metrics.py`, measures quality | [docs/metrics.md](docs/metrics.md) |
 
 ## Limits
 
-The index lives in memory and cannot delete documents yet. Embeddings will come from an existing model; the search is what is built by hand.
+- The index has to fit in memory, and it uses one thread.
+- Documents cannot be changed or deleted. Build the index again instead.
+- The embedding model is not from scratch. The search is.
+- It is written to be read. A library in C++ is much faster.

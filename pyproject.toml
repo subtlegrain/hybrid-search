@@ -5,9 +5,17 @@ description = "Hybrid search from scratch"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2",
+]
 
 [dependency-groups]
+bench = [
+    "bm25s",
+    "httpx",
+    "torch",
+    "transformers",
+]
 dev = ["mypy", "pytest", "ruff"]
 
 [build-system]
