@@ -1,6 +1,6 @@
 # Hybrid search from scratch
 
-Keyword search and vector search built by hand, then combined and measured on 100,000 real documents.
+Keyword search and vector search built by hand, then combined and measured on 229,000 real documents.
 
 **Measured on 171,332 research papers and 57,638 finance answers.** Combining both kinds of search was better on the papers and slightly worse on the finance questions. [The numbers, and why](docs/benchmarks.md).
 
